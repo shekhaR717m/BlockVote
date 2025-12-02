@@ -1,25 +1,42 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Mail, Lock } from "lucide-react";
+import { Mail, Lock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function VoterAuth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { signIn, user, userRole } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (user && userRole === 'voter') {
+      navigate("/voter/vote");
+    }
+  }, [user, userRole, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
     
-    // Mock authentication
-    localStorage.setItem("voter_token", "mock_voter_token");
-    localStorage.setItem("voter_email", email);
-    toast.success("Login successful!");
-    navigate("/voter/vote");
+    try {
+      const { error } = await signIn(email, password);
+      if (error) throw error;
+      
+      toast.success("Login successful!");
+      navigate("/voter/vote");
+    } catch (error: any) {
+      console.error('Login error:', error);
+      toast.error(error.message || "Login failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -69,8 +86,16 @@ export default function VoterAuth() {
             <Button 
               type="submit" 
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+              disabled={loading}
             >
-              SUBMIT
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Please wait
+                </>
+              ) : (
+                'SUBMIT'
+              )}
             </Button>
           </form>
         </CardContent>

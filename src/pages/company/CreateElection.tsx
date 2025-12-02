@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,29 +6,60 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function CreateElection() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/company/login");
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
+    
     setIsSubmitting(true);
     
-    // Simulate blockchain transaction delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Store election data
-    localStorage.setItem("election_created", "true");
-    localStorage.setItem("election_data", JSON.stringify({ title, description }));
-    
-    toast.success("Election created successfully!");
-    setIsSubmitting(false);
-    navigate("/company/dashboard");
+    try {
+      // Get company ID
+      const { data: company, error: companyError } = await supabase
+        .from('companies')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (companyError) throw companyError;
+
+      // Create election
+      const { error: electionError } = await supabase
+        .from('elections')
+        .insert({
+          company_id: company.id,
+          title,
+          description,
+          status: 'active'
+        });
+
+      if (electionError) throw electionError;
+
+      toast.success("Election created successfully!");
+      navigate("/company/dashboard");
+    } catch (error: any) {
+      console.error('Error creating election:', error);
+      toast.error(error.message || "Failed to create election");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -68,14 +99,21 @@ export default function CreateElection() {
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Creating..." : "Submit"}
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                'Submit'
+              )}
             </Button>
           </form>
           
           <Alert className="bg-primary/10 border-primary/30">
             <Info className="h-4 w-4 text-primary" />
             <AlertDescription className="text-foreground">
-              Note: Election creation will take several minutes.
+              After creating the election, you can add candidates and register voters.
             </AlertDescription>
           </Alert>
         </CardContent>
