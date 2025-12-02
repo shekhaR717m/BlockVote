@@ -14,16 +14,347 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      blockchain_transactions: {
+        Row: {
+          block_number: number | null
+          confirmed_at: string | null
+          created_at: string | null
+          from_address: string
+          gas_used: string | null
+          id: string
+          metadata: Json | null
+          related_election_id: string | null
+          status: string | null
+          to_address: string | null
+          transaction_hash: string
+          transaction_type: string
+        }
+        Insert: {
+          block_number?: number | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          from_address: string
+          gas_used?: string | null
+          id?: string
+          metadata?: Json | null
+          related_election_id?: string | null
+          status?: string | null
+          to_address?: string | null
+          transaction_hash: string
+          transaction_type: string
+        }
+        Update: {
+          block_number?: number | null
+          confirmed_at?: string | null
+          created_at?: string | null
+          from_address?: string
+          gas_used?: string | null
+          id?: string
+          metadata?: Json | null
+          related_election_id?: string | null
+          status?: string | null
+          to_address?: string | null
+          transaction_hash?: string
+          transaction_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blockchain_transactions_related_election_id_fkey"
+            columns: ["related_election_id"]
+            isOneToOne: false
+            referencedRelation: "elections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      candidates: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          election_id: string
+          email: string | null
+          id: string
+          image_url: string | null
+          name: string
+          vote_count: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          election_id: string
+          email?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          vote_count?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          election_id?: string
+          email?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          vote_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidates_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "elections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          company_name: string
+          created_at: string | null
+          id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          company_name: string
+          created_at?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      elections: {
+        Row: {
+          company_id: string
+          contract_address: string | null
+          created_at: string | null
+          description: string | null
+          ended_at: string | null
+          id: string
+          status: string | null
+          title: string
+        }
+        Insert: {
+          company_id: string
+          contract_address?: string | null
+          created_at?: string | null
+          description?: string | null
+          ended_at?: string | null
+          id?: string
+          status?: string | null
+          title: string
+        }
+        Update: {
+          company_id?: string
+          contract_address?: string | null
+          created_at?: string | null
+          description?: string | null
+          ended_at?: string | null
+          id?: string
+          status?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "elections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string
+          full_name: string | null
+          id: string
+          updated_at: string | null
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          full_name?: string | null
+          id: string
+          updated_at?: string | null
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string | null
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voters: {
+        Row: {
+          created_at: string | null
+          election_id: string
+          email: string
+          has_voted: boolean | null
+          id: string
+          user_id: string | null
+          voted_at: string | null
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          election_id: string
+          email: string
+          has_voted?: boolean | null
+          id?: string
+          user_id?: string | null
+          voted_at?: string | null
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          election_id?: string
+          email?: string
+          has_voted?: boolean | null
+          id?: string
+          user_id?: string | null
+          voted_at?: string | null
+          wallet_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voters_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "elections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      votes: {
+        Row: {
+          candidate_id: string
+          created_at: string | null
+          election_id: string
+          id: string
+          transaction_hash: string | null
+          verified_on_chain: boolean | null
+          voter_id: string
+          wallet_address: string
+        }
+        Insert: {
+          candidate_id: string
+          created_at?: string | null
+          election_id: string
+          id?: string
+          transaction_hash?: string | null
+          verified_on_chain?: boolean | null
+          voter_id: string
+          wallet_address: string
+        }
+        Update: {
+          candidate_id?: string
+          created_at?: string | null
+          election_id?: string
+          id?: string
+          transaction_hash?: string | null
+          verified_on_chain?: boolean | null
+          voter_id?: string
+          wallet_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "votes_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "votes_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "elections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "votes_voter_id_fkey"
+            columns: ["voter_id"]
+            isOneToOne: false
+            referencedRelation: "voters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "company" | "voter"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +481,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["company", "voter"],
+    },
   },
 } as const
