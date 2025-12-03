@@ -13,7 +13,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { connectWallet, castVote } from "@/lib/web3";
+import { connectWallet, castVote, switchToSepoliaNetwork } from "@/lib/web3";
 
 interface Candidate {
   id: string;
@@ -82,9 +82,17 @@ export default function Vote() {
       return;
     }
 
+    // Connect wallet
     const { address, error } = await connectWallet();
     if (error) {
       toast.error(error);
+      return;
+    }
+
+    // Ensure user is on Sepolia network
+    const { success, error: networkError } = await switchToSepoliaNetwork();
+    if (!success) {
+      toast.error(networkError || "Please switch to Sepolia network");
       return;
     }
 
@@ -97,14 +105,29 @@ export default function Vote() {
     if (!selectedCandidate || !walletAddress) return;
     
     setVoting(true);
+    const contractAddress = import.meta.env.VITE_VOTING_CONTRACT_ADDRESS;
     
     try {
+      // Get candidate index for blockchain (0-based)
+      const candidateIndex = candidates.findIndex(c => c.id === selectedCandidate.id);
+      
+      // Cast vote on blockchain
+      const { success, txHash, error } = await castVote(contractAddress, candidateIndex);
+      
+      if (!success) {
+        toast.error(error || "Blockchain transaction failed");
+        setVoting(false);
+        return;
+      }
+
+      // Record vote in database
       await supabase.from('votes').insert({
         election_id: electionId,
         voter_id: voterId,
         candidate_id: selectedCandidate.id,
         wallet_address: walletAddress,
-        verified_on_chain: false
+        transaction_hash: txHash,
+        verified_on_chain: true
       });
 
       await supabase.from('voters').update({ 
@@ -117,8 +140,18 @@ export default function Vote() {
         vote_count: selectedCandidate.vote_count + 1 
       }).eq('id', selectedCandidate.id);
 
+      // Record blockchain transaction
+      await supabase.from('blockchain_transactions').insert({
+        transaction_hash: txHash!,
+        from_address: walletAddress,
+        to_address: contractAddress,
+        transaction_type: 'vote',
+        status: 'confirmed',
+        related_election_id: electionId
+      });
+
       setHasVoted(true);
-      toast.success(`Vote cast for ${selectedCandidate.name} successfully!`);
+      toast.success(`Vote cast for ${selectedCandidate.name}! TX: ${txHash?.slice(0, 10)}...`);
       setShowMetaMask(false);
       fetchVotingData();
     } catch (error: any) {
