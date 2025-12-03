@@ -5,8 +5,12 @@ import { CompanySidebar } from "@/components/layout/CompanySidebar";
 import { CompanyTopbar } from "@/components/layout/CompanyTopbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, UserCheck, Vote, TrendingUp, Loader2 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Users, UserCheck, Vote, TrendingUp, Loader2, 
+  Activity, Clock, CheckCircle, AlertTriangle 
+} from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,15 +19,21 @@ interface ElectionData {
   voters: number;
   candidates: number;
   totalVotes: number;
+  votedCount: number;
   voteData: Array<{ name: string; votes: number }>;
+  electionTitle: string;
 }
+
+const COLORS = ['hsl(227, 71%, 64%)', 'hsl(200, 70%, 60%)', 'hsl(280, 70%, 65%)', 'hsl(340, 75%, 60%)', 'hsl(50, 70%, 60%)'];
 
 export default function Dashboard() {
   const [electionData, setElectionData] = useState<ElectionData>({
     voters: 0,
     candidates: 0,
     totalVotes: 0,
-    voteData: []
+    votedCount: 0,
+    voteData: [],
+    electionTitle: ""
   });
   const [loading, setLoading] = useState(true);
   const [ending, setEnding] = useState(false);
@@ -39,7 +49,6 @@ export default function Dashboard() {
     
     fetchElectionData();
     
-    // Subscribe to real-time vote updates
     const votesChannel = supabase
       .channel('votes-changes')
       .on(
@@ -61,7 +70,6 @@ export default function Dashboard() {
 
   const fetchElectionData = async () => {
     try {
-      // Get company
       const { data: company } = await supabase
         .from('companies')
         .select('id')
@@ -70,10 +78,9 @@ export default function Dashboard() {
 
       if (!company) return;
 
-      // Get active election
       const { data: election } = await supabase
         .from('elections')
-        .select('id')
+        .select('id, title')
         .eq('company_id', company.id)
         .eq('status', 'active')
         .single();
@@ -85,32 +92,33 @@ export default function Dashboard() {
 
       setElectionId(election.id);
 
-      // Get candidates with vote counts
       const { data: candidates } = await supabase
         .from('candidates')
         .select('*')
         .eq('election_id', election.id);
 
-      // Get voters count
-      const { count: votersCount } = await supabase
+      const { data: votersData } = await supabase
         .from('voters')
-        .select('*', { count: 'exact', head: true })
+        .select('has_voted')
         .eq('election_id', election.id);
 
-      // Get total votes
       const { count: votesCount } = await supabase
         .from('votes')
         .select('*', { count: 'exact', head: true })
         .eq('election_id', election.id);
 
+      const votedCount = votersData?.filter(v => v.has_voted).length || 0;
+
       setElectionData({
-        voters: votersCount || 0,
+        voters: votersData?.length || 0,
         candidates: candidates?.length || 0,
         totalVotes: votesCount || 0,
+        votedCount,
         voteData: candidates?.map(c => ({
           name: c.name,
           votes: c.vote_count || 0
-        })) || []
+        })) || [],
+        electionTitle: election.title
       });
     } catch (error: any) {
       console.error('Error fetching election data:', error);
@@ -124,7 +132,6 @@ export default function Dashboard() {
     setEnding(true);
     
     try {
-      // End election
       const { error } = await supabase
         .from('elections')
         .update({ status: 'ended', ended_at: new Date().toISOString() })
@@ -132,12 +139,12 @@ export default function Dashboard() {
 
       if (error) throw error;
 
-      // Send results email
       await supabase.functions.invoke('send-election-results', {
         body: { electionId }
       });
 
-      toast.success("Election ended successfully! Results have been emailed to all voters.");
+      toast.success("Election ended! Results emailed to all voters.");
+      navigate("/company/create-election");
     } catch (error: any) {
       console.error('Error ending election:', error);
       toast.error(error.message || "Failed to end election");
@@ -147,9 +154,41 @@ export default function Dashboard() {
   };
 
   const stats = [
-    { title: "Voters", value: electionData.voters.toString(), icon: Users, color: "text-chart-2" },
-    { title: "Candidates", value: electionData.candidates.toString(), icon: UserCheck, color: "text-chart-1" },
-    { title: "Total Votes", value: electionData.totalVotes.toString(), icon: Vote, color: "text-chart-3" },
+    { 
+      title: "Total Voters", 
+      value: electionData.voters.toString(), 
+      icon: Users, 
+      color: "text-chart-2",
+      bg: "bg-chart-2/10"
+    },
+    { 
+      title: "Candidates", 
+      value: electionData.candidates.toString(), 
+      icon: UserCheck, 
+      color: "text-chart-1",
+      bg: "bg-chart-1/10"
+    },
+    { 
+      title: "Votes Cast", 
+      value: electionData.totalVotes.toString(), 
+      icon: Vote, 
+      color: "text-chart-3",
+      bg: "bg-chart-3/10"
+    },
+    { 
+      title: "Participation", 
+      value: electionData.voters > 0 
+        ? `${Math.round((electionData.votedCount / electionData.voters) * 100)}%` 
+        : "0%", 
+      icon: TrendingUp, 
+      color: "text-success",
+      bg: "bg-success/10"
+    },
+  ];
+
+  const participationData = [
+    { name: 'Voted', value: electionData.votedCount },
+    { name: 'Pending', value: electionData.voters - electionData.votedCount }
   ];
 
   if (loading) {
@@ -169,74 +208,169 @@ export default function Dashboard() {
           <CompanyTopbar />
           
           <main className="flex-1 p-6 space-y-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-3xl font-serif font-bold">Dashboard</h1>
+            {/* Header */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-3xl font-serif font-bold">Dashboard</h1>
+                  <Badge className="bg-success/20 text-success border-success/30">
+                    <Activity className="h-3 w-3 mr-1" />
+                    Live
+                  </Badge>
+                </div>
+                <p className="text-muted-foreground mt-1">{electionData.electionTitle}</p>
+              </div>
+              
               <Button 
                 variant="destructive" 
                 onClick={handleEndElection}
-                className="glow-effect"
+                className="glow-effect gap-2"
                 disabled={ending}
               >
                 {ending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Ending...
                   </>
                 ) : (
-                  'End Election'
+                  <>
+                    <AlertTriangle className="h-4 w-4" />
+                    End Election
+                  </>
                 )}
               </Button>
             </div>
             
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {stats.map((stat) => (
-                <Card key={stat.title} className="card-elevated border-border/50">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                      {stat.title}
-                    </CardTitle>
-                    <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold">{stat.value}</div>
+                <Card key={stat.title} className="card-elevated border-border/50 overflow-hidden">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
+                        <p className="text-3xl font-bold mt-2">{stat.value}</p>
+                      </div>
+                      <div className={`p-3 rounded-xl ${stat.bg}`}>
+                        <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
             
-            {/* Chart */}
-            <Card className="card-elevated border-border/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-primary" />
-                  Vote Distribution (Real-Time)
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {electionData.voteData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={electionData.voteData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="name" stroke="hsl(var(--foreground))" />
-                      <YAxis stroke="hsl(var(--foreground))" />
-                      <Tooltip 
-                        contentStyle={{ 
-                          backgroundColor: "hsl(var(--card))",
-                          border: "1px solid hsl(var(--border))",
-                          borderRadius: "var(--radius)"
-                        }}
-                      />
-                      <Bar dataKey="votes" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    No candidates added yet
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {/* Charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Vote Distribution */}
+              <Card className="card-elevated border-border/50 lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-primary" />
+                    Vote Distribution
+                    <Badge variant="secondary" className="ml-auto text-xs">
+                      <Clock className="h-3 w-3 mr-1" />
+                      Real-time
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {electionData.voteData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={electionData.voteData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis 
+                          dataKey="name" 
+                          stroke="hsl(var(--muted-foreground))" 
+                          fontSize={12}
+                        />
+                        <YAxis 
+                          stroke="hsl(var(--muted-foreground))" 
+                          fontSize={12}
+                        />
+                        <Tooltip 
+                          contentStyle={{ 
+                            backgroundColor: "hsl(var(--card))",
+                            border: "1px solid hsl(var(--border))",
+                            borderRadius: "var(--radius)",
+                            fontSize: 12
+                          }}
+                        />
+                        <Bar 
+                          dataKey="votes" 
+                          fill="hsl(var(--primary))" 
+                          radius={[8, 8, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="h-[300px] flex flex-col items-center justify-center text-muted-foreground">
+                      <Users className="h-12 w-12 mb-3 opacity-50" />
+                      <p>No candidates added yet</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Participation */}
+              <Card className="card-elevated border-border/50">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5 text-success" />
+                    Participation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {electionData.voters > 0 ? (
+                    <div className="space-y-4">
+                      <ResponsiveContainer width="100%" height={200}>
+                        <PieChart>
+                          <Pie
+                            data={participationData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={60}
+                            outerRadius={80}
+                            paddingAngle={5}
+                            dataKey="value"
+                          >
+                            {participationData.map((entry, index) => (
+                              <Cell 
+                                key={`cell-${index}`} 
+                                fill={index === 0 ? 'hsl(142, 76%, 36%)' : 'hsl(var(--muted))'} 
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: "hsl(var(--card))",
+                              border: "1px solid hsl(var(--border))",
+                              borderRadius: "var(--radius)"
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      
+                      <div className="flex justify-center gap-6 text-sm">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-success" />
+                          <span>Voted ({electionData.votedCount})</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-muted" />
+                          <span>Pending ({electionData.voters - electionData.votedCount})</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="h-[200px] flex flex-col items-center justify-center text-muted-foreground">
+                      <UserCheck className="h-12 w-12 mb-3 opacity-50" />
+                      <p>No voters registered</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </main>
         </div>
       </div>

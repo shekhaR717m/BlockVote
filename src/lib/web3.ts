@@ -1,11 +1,18 @@
 import { ethers } from 'ethers';
 
-// Voting contract ABI (simplified for demo)
+// Voting contract ABI (complete for all functions)
 const VOTING_CONTRACT_ABI = [
   "function vote(uint256 candidateId) external",
   "function hasVoted(address voter) external view returns (bool)",
   "function getCandidateVotes(uint256 candidateId) external view returns (uint256)",
-  "event VoteCast(address indexed voter, uint256 indexed candidateId, uint256 timestamp)"
+  "function authorizeVoter(address _voter) external",
+  "function authorizeVoters(address[] memory _voters) external",
+  "function isAuthorizedVoter(address _voter) external view returns (bool)",
+  "function addCandidate(string memory _name) external",
+  "function endElection() external",
+  "function electionActive() external view returns (bool)",
+  "event VoteCast(address indexed voter, uint256 indexed candidateId, uint256 timestamp)",
+  "event VoterAuthorized(address indexed voter)"
 ];
 
 export interface MetaMaskError {
@@ -146,6 +153,71 @@ export async function switchToSepoliaNetwork(): Promise<{ success: boolean; erro
     }
     
     return { success: false, error: error.message || 'Failed to switch network' };
+  }
+}
+
+export async function authorizeVoterOnChain(
+  contractAddress: string,
+  voterAddress: string
+): Promise<{ success: boolean; txHash?: string; error?: string }> {
+  try {
+    if (typeof window.ethereum === 'undefined') {
+      return { success: false, error: 'MetaMask is not installed' };
+    }
+
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const contract = new ethers.Contract(contractAddress, VOTING_CONTRACT_ABI, signer);
+
+    const tx = await contract.authorizeVoter(voterAddress);
+    await tx.wait();
+
+    return { success: true, txHash: tx.hash };
+  } catch (error: any) {
+    console.error('Error authorizing voter:', error);
+    return { success: false, error: error.message || 'Failed to authorize voter' };
+  }
+}
+
+export async function authorizeMultipleVoters(
+  contractAddress: string,
+  voterAddresses: string[]
+): Promise<{ success: boolean; txHash?: string; error?: string }> {
+  try {
+    if (typeof window.ethereum === 'undefined') {
+      return { success: false, error: 'MetaMask is not installed' };
+    }
+
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const contract = new ethers.Contract(contractAddress, VOTING_CONTRACT_ABI, signer);
+
+    const tx = await contract.authorizeVoters(voterAddresses);
+    await tx.wait();
+
+    return { success: true, txHash: tx.hash };
+  } catch (error: any) {
+    console.error('Error authorizing voters:', error);
+    return { success: false, error: error.message || 'Failed to authorize voters' };
+  }
+}
+
+export async function checkVoterAuthorization(
+  contractAddress: string,
+  voterAddress: string
+): Promise<boolean> {
+  try {
+    if (typeof window.ethereum === 'undefined') {
+      return false;
+    }
+
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const contract = new ethers.Contract(contractAddress, VOTING_CONTRACT_ABI, provider);
+    
+    return await contract.isAuthorizedVoter(voterAddress);
+  } catch (error) {
+    console.error('Error checking voter authorization:', error);
+    return false;
   }
 }
 
