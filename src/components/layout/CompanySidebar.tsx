@@ -1,6 +1,6 @@
 import { 
   LayoutDashboard, Users, UserCheck, LogOut, 
-  Vote, Shield, Plus, Settings 
+  Vote, Plus 
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -18,13 +18,10 @@ import {
 } from "@/components/ui/sidebar";
 
 const mainMenuItems = [
+  { title: "Elections", url: "/company/elections", icon: Vote },
   { title: "Dashboard", url: "/company/dashboard", icon: LayoutDashboard },
   { title: "Candidates", url: "/company/candidates", icon: Users },
   { title: "Voters", url: "/company/voters", icon: UserCheck },
-];
-
-const actionItems = [
-  { title: "Create Election", url: "/company/create-election", icon: Plus },
 ];
 
 export function CompanySidebar() {
@@ -37,7 +34,7 @@ export function CompanySidebar() {
     navigate("/");
   };
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/');
 
   return (
     <Sidebar className="border-r border-sidebar-border">
@@ -54,34 +51,6 @@ export function CompanySidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {mainMenuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink 
-                      to={item.url} 
-                      className={`flex items-center gap-3 px-6 py-3 transition-all duration-200 ${
-                        isActive(item.url) 
-                          ? 'bg-primary/10 text-primary border-r-2 border-primary' 
-                          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-primary'
-                      }`}
-                      activeClassName=""
-                    >
-                      <item.icon className="h-5 w-5" />
-                      <span className="font-medium">{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="px-6 text-xs text-sidebar-foreground/50 uppercase tracking-wider">
-            Actions
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {actionItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink 

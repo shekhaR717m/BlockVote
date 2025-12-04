@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Lock, Loader2, Building } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,31 +21,9 @@ export default function CompanyAuth() {
 
   useEffect(() => {
     if (user && userRole === 'company') {
-      checkElectionStatus();
+      navigate("/company/elections");
     }
-  }, [user, userRole]);
-
-  const checkElectionStatus = async () => {
-    const { data: companies } = await supabase
-      .from('companies')
-      .select('id')
-      .eq('user_id', user!.id)
-      .single();
-
-    if (companies) {
-      const { data: elections } = await supabase
-        .from('elections')
-        .select('id')
-        .eq('company_id', companies.id)
-        .limit(1);
-
-      if (elections && elections.length > 0) {
-        navigate("/company/dashboard");
-      } else {
-        navigate("/company/create-election");
-      }
-    }
-  };
+  }, [user, userRole, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,13 +33,15 @@ export default function CompanyAuth() {
       if (!isLogin) {
         if (password !== confirmPassword) {
           toast.error("Passwords do not match");
+          setLoading(false);
           return;
         }
 
         const { error } = await signUp(email, password, 'company', companyName);
         if (error) throw error;
         
-        toast.success("Account created! Please check your email for confirmation.");
+        toast.success("Account created! Redirecting...");
+        navigate("/company/elections");
       } else {
         const { error } = await signIn(email, password);
         if (error) throw error;
@@ -78,23 +58,16 @@ export default function CompanyAuth() {
 
   return (
     <div className="min-h-screen blockchain-bg network-pattern flex items-center justify-center p-4">
-      <Card className="w-full max-w-md card-elevated border-border/50 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <CardHeader className="space-y-2">
-          <div className="flex justify-between items-center">
-            <CardTitle className="text-2xl font-serif">
-              {isLogin ? "Login" : "Sign up"}
-            </CardTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-primary hover:text-primary/80"
-            >
-              {isLogin ? "Sign up" : "Sign in"}
-            </Button>
+      <Card className="w-full max-w-md card-elevated border-border/50 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <CardHeader className="space-y-2 text-center">
+          <div className="mx-auto p-3 rounded-xl bg-primary/10 w-fit">
+            <Building className="h-8 w-8 text-primary" />
           </div>
+          <CardTitle className="text-2xl font-serif">
+            {isLogin ? "Admin Login" : "Create Account"}
+          </CardTitle>
           <CardDescription>
-            {isLogin ? "Access your company dashboard" : "Create a new company account"}
+            {isLogin ? "Access your company dashboard" : "Set up your organization"}
           </CardDescription>
         </CardHeader>
         
@@ -166,7 +139,7 @@ export default function CompanyAuth() {
             
             <Button 
               type="submit" 
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+              className="w-full bg-primary hover:bg-primary/90"
               disabled={loading}
             >
               {loading ? (
@@ -175,10 +148,20 @@ export default function CompanyAuth() {
                   Please wait
                 </>
               ) : (
-                'SUBMIT'
+                isLogin ? 'Login' : 'Create Account'
               )}
             </Button>
           </form>
+          
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setIsLogin(!isLogin)}
+              className="text-sm text-primary hover:underline"
+            >
+              {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
+            </button>
+          </div>
         </CardContent>
       </Card>
     </div>
