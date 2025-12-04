@@ -20,45 +20,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userRole, setUserRole] = useState<'company' | 'voter' | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const fetchUserRole = (userId: string) => {
+    setTimeout(() => {
+      supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .single()
+        .then(({ data: roles }) => {
+          setUserRole(roles?.role || null);
+          setLoading(false);
+        });
+    }, 0);
+  };
+
   useEffect(() => {
-    // Set up auth state listener
+    // Set up auth state listener FIRST - NO ASYNC in callback
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          // Fetch user role
-          const { data: roles } = await supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', session.user.id)
-            .single();
-          
-          setUserRole(roles?.role || null);
+          // Defer Supabase call with setTimeout to prevent deadlock
+          fetchUserRole(session.user.id);
         } else {
           setUserRole(null);
+          setLoading(false);
         }
-        
-        setLoading(false);
       }
     );
 
-    // Check for existing session
+    // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', session.user.id)
-          .single()
-          .then(({ data: roles }) => {
-            setUserRole(roles?.role || null);
-            setLoading(false);
-          });
+        fetchUserRole(session.user.id);
       } else {
         setLoading(false);
       }
@@ -75,20 +74,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         emailRedirectTo: redirectUrl,
-        data: {
-          full_name: fullName || ''
-        }
+        data: { full_name: fullName || '' }
       }
     });
 
     if (!error && data.user) {
-      // Insert user role
       await supabase.from('user_roles').insert({
         user_id: data.user.id,
         role: role
       });
 
-      // If company, create company record
       if (role === 'company') {
         await supabase.from('companies').insert({
           user_id: data.user.id,

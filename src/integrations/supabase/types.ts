@@ -146,8 +146,10 @@ export type Database = {
           contract_address: string | null
           created_at: string | null
           description: string | null
+          end_time: string | null
           ended_at: string | null
           id: string
+          start_time: string | null
           status: string | null
           title: string
         }
@@ -156,8 +158,10 @@ export type Database = {
           contract_address?: string | null
           created_at?: string | null
           description?: string | null
+          end_time?: string | null
           ended_at?: string | null
           id?: string
+          start_time?: string | null
           status?: string | null
           title: string
         }
@@ -166,8 +170,10 @@ export type Database = {
           contract_address?: string | null
           created_at?: string | null
           description?: string | null
+          end_time?: string | null
           ended_at?: string | null
           id?: string
+          start_time?: string | null
           status?: string | null
           title?: string
         }
@@ -236,6 +242,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      voter_registrations: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          status: string | null
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id?: string
+          status?: string | null
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          status?: string | null
+          wallet_address?: string | null
+        }
+        Relationships: []
       }
       voters: {
         Row: {
