@@ -1,0 +1,6 @@
+[dotenv@17.2.3] injecting env (7) from .env -- tip: ⚙️  suppress all logs with { quiet: true }
+Error HHE404: Task "help" not found
+
+HardhatError: HHE404: Task "help" not found
+    at main (C:\Games\block-vote-verse\node_modules\hardhat\src\internal\cli\main.ts:185:13)
+    at async file:///C:/Games/block-vote-verse/node_modules/hardhat/dist/src/cli.js:21:1

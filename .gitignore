@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.env
+.env.local
+.env.*.local
+.cache
+.next
+out
+build
+coverage
+.cache/
+
+    
