@@ -31,5 +31,6 @@ out
 build
 coverage
 .cache/
-
-    
+*.tsbuildinfo
+.env
+.env.*
