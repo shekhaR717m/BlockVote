@@ -291,5 +291,24 @@ Maintainers: If you want me to proceed to commit this README and push to the rep
 2) Create a new branch and open a PR for review.
 
 ---
+### CI: Supabase migrations (what I added)
 
+A GitHub Action is included at `.github/workflows/supabase-migrations.yml`. It runs on pushes to `main` and will:
+
+- Install the Supabase CLI
+- Run `supabase db push --project-ref <project-ref>` to apply migrations
+- Optionally run `supabase/seed/seed.sql` if present
+
+To enable the workflow you should set the following GitHub repository secrets (Repository Settings → Secrets & variables → Actions):
+
+- `SUPABASE_ACCESS_TOKEN` (recommended for CI authentication)
+- `SUPABASE_SERVICE_ROLE_KEY` (optional, for server-only operations)
+- `RESEND_API_KEY` (for Edge Function email sending)
+- `SEPOLIA_RPC_URL`, `PRIVATE_KEY`, `ETHERSCAN_API_KEY` — (if you want to automate contract deployment/verification in CI)
+
+Note: the workflow uses your Supabase project ref `cpnbycrbdudqssfgdtxv` and `https://cpnbycrbdudqssfgdtxv.supabase.co` as the default `SUPABASE_URL` (you can change this in the workflow if needed).
+
+> **Security reminder:** Do not store sensitive keys in your code. If sensitive values were ever committed, rotate them and consider scrubbing git history (BFG/git-filter-repo). If you want, I can help remove keys from history after your confirmation.
+
+---
 Â© Block Vote Verse
