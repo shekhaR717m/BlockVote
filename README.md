@@ -1,4 +1,4 @@
-# Block Vote Verse (BlockVotes) ✅
+# Block Vote Verse (BlockVotes) 
 
 **Secure blockchain-based voting app** — frontend built with Vite + React + TypeScript (shadcn UI / Radix), backend data on Supabase, smart contracts with Solidity + Hardhat, wallet interactions via Ethers.js, and email notifications using Resend in Supabase Edge Functions.
 
@@ -8,7 +8,7 @@
 
 1. Project overview
 2. Quick start (dev)
-3. Environment variables & security ⚠️
+3. Environment variables & security 
 4. Frontend (build & scripts)
 5. Backend (Supabase) and migrations
 6. Smart contracts & deployment (Hardhat + Ethers)
@@ -20,7 +20,7 @@
 
 ---
 
-## 1) Project overview 💡
+## 1) Project overview 
 
 This repo implements a complete e-voting system:
 - Frontend SPA (React + TypeScript) for companies and voters
@@ -33,7 +33,7 @@ This README documents setup, environment variables, build & deployment steps, an
 
 ---
 
-## 2) Quick start (development) 🚀
+## 2) Quick start (development) 
 
 Prerequisites:
 - Node.js (>= 18 recommended)
@@ -65,7 +65,7 @@ The frontend runs at http://localhost:5173 by default.
 
 ---
 
-## 3) Environment variables & security ⚠️
+## 3) Environment variables & security 
 
 Important: DO NOT commit secrets (private keys, service role keys, API keys) to the repository. Add them to `.env` locally and ensure `.gitignore` contains `.env` (this repo's `.gitignore` already does). If any secret is in the git history, rotate it immediately and remove it from history (use BFG or git-filter-repo) — contact your security policy owner.
 
@@ -99,7 +99,7 @@ Security notes:
 
 ---
 
-## 4) Frontend (Vite + React) 🔧
+## 4) Frontend (Vite + React) 
 
 Key scripts in `package.json`:
 - `dev` — run vite dev server
@@ -123,7 +123,7 @@ Important files:
 
 ---
 
-## 5) Backend (Supabase) & migrations 🗄️
+## 5) Backend (Supabase) & migrations 
 
 This project uses Supabase (Postgres + Auth + Realtime). Schema and RLS policies are defined in `supabase/migrations/*.sql` and include tables for `companies`, `elections`, `candidates`, `voters`, `votes`, `blockchain_transactions`.
 
@@ -144,7 +144,7 @@ Realtime/notifications:
 
 ---
 
-## 6) Smart contracts & deployment (Hardhat + Ethers) ⛓️
+## 6) Smart contracts & deployment (Hardhat + Ethers) 
 
 Smart contract: `contracts/Voting.sol` (Solidity ^0.8.19)
 
@@ -173,7 +173,7 @@ Notes:
 
 ---
 
-## 7) Supabase Edge Functions (emails) ✉️
+## 7) Supabase Edge Functions (emails) 
 
 Functions:
 - `supabase/functions/send-election-results` — sends election results emails via Resend
@@ -192,7 +192,7 @@ Environment for functions (server-side):
 
 ---
 
-## 8) Tests & verification ✅
+## 8) Tests & verification 
 
 Smart contract tests (if any):
 - Run Hardhat tests: `npx hardhat test` (requires dependencies and a test file)
@@ -206,7 +206,7 @@ Quick checks:
 
 ---
 
-## 9) Project structure (selected) 📁
+## 9) Project structure (selected) 
 
 - `contracts/` — Solidity contract(s) + deployment scripts
 - `artifacts/` — build artifacts (solc output)
@@ -221,7 +221,7 @@ Quick checks:
 
 ---
 
-## 10) Technologies & libraries (detailed) 🔬
+## 10) Technologies & libraries (detailed) 
 
 Frontend:
 - React + TypeScript — single page application
@@ -246,7 +246,7 @@ Dev tooling:
 
 ---
 
-## 11) Contributing, license, and support 🤝
+## 11) Contributing, license, and support 
 
 - Please do not commit secrets. If you find sensitive info in the repo, rotate it and remove it from history.
 - To contribute: fork the repo, create a feature branch, run the app and tests locally, open a pull request with clear description.
@@ -275,21 +275,3 @@ node --no-warnings --loader ts-node/esm contracts/scripts/deploy.ts # or npx har
 supabase functions deploy send-voting-credentials --project-ref <project-ref>
 supabase functions deploy send-election-results --project-ref <project-ref>
 ```
-
----
-
-If you'd like, I can:
-- Add a CONTRIBUTING.md and SECURITY.md
-- Remove or untrack the `.env` file from the repo and add instructions to rotate leaked keys (requires your confirmation)
-- Open a PR that commits this README and pushes to GitHub (I can push to your remote if you confirm)
-
----
-
-Maintainers: If you want me to proceed to commit this README and push to the repository, reply with "Proceed to commit & push" and confirm whether I should:
-
-1) Commit directly to the default branch (e.g., `main`/`master`) OR
-2) Create a new branch and open a PR for review.
-
----
-
-© Block Vote Verse
